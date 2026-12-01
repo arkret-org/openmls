@@ -132,12 +132,55 @@ impl PublicGroup {
     where
         StorageProvider: PublicStorageProvider<Error = StorageError>,
     {
+        Self::from_external_inner(
+            crypto,
+            storage,
+            ratchet_tree,
+            verifiable_group_info,
+            proposal_store,
+            LeafNodeLifetimePolicy::Verify,
+        )
+    }
+
+    /// Reopen a previously admitted tree. The caller must authenticate the
+    /// snapshot and verify new Add lifetimes independently at admission.
+    pub fn from_accepted_external<StorageProvider, StorageError>(
+        crypto: &impl OpenMlsCrypto,
+        storage: &StorageProvider,
+        ratchet_tree: RatchetTreeIn,
+        verifiable_group_info: VerifiableGroupInfo,
+        proposal_store: ProposalStore,
+    ) -> Result<(Self, GroupInfo), CreationFromExternalError<StorageError>>
+    where
+        StorageProvider: PublicStorageProvider<Error = StorageError>,
+    {
+        Self::from_external_inner(
+            crypto,
+            storage,
+            ratchet_tree,
+            verifiable_group_info,
+            proposal_store,
+            LeafNodeLifetimePolicy::Skip,
+        )
+    }
+
+    fn from_external_inner<StorageProvider, StorageError>(
+        crypto: &impl OpenMlsCrypto,
+        storage: &StorageProvider,
+        ratchet_tree: RatchetTreeIn,
+        verifiable_group_info: VerifiableGroupInfo,
+        proposal_store: ProposalStore,
+        policy: LeafNodeLifetimePolicy,
+    ) -> Result<(Self, GroupInfo), CreationFromExternalError<StorageError>>
+    where
+        StorageProvider: PublicStorageProvider<Error = StorageError>,
+    {
         let (public_group, group_info) = PublicGroup::from_ratchet_tree(
             crypto,
             ratchet_tree,
             verifiable_group_info,
             proposal_store,
-            LeafNodeLifetimePolicy::Verify,
+            policy,
         )?;
 
         public_group
