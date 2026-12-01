@@ -138,6 +138,27 @@ impl KeyPackageIn {
         crypto: &impl OpenMlsCrypto,
         protocol_version: ProtocolVersion,
     ) -> Result<KeyPackage, KeyPackageVerifyError> {
+        self.validate_with_lifetime(crypto, protocol_version, super::Lifetime::validate)
+    }
+
+    /// Validate a historical KeyPackage at an independently authenticated Unix timestamp.
+    pub fn validate_at_unix_seconds(
+        self,
+        crypto: &impl OpenMlsCrypto,
+        protocol_version: ProtocolVersion,
+        timestamp: u64,
+    ) -> Result<KeyPackage, KeyPackageVerifyError> {
+        self.validate_with_lifetime(crypto, protocol_version, |lifetime| {
+            lifetime.validate_at_unix_seconds(timestamp)
+        })
+    }
+
+    fn validate_with_lifetime(
+        self,
+        crypto: &impl OpenMlsCrypto,
+        protocol_version: ProtocolVersion,
+        check: impl FnOnce(&super::Lifetime) -> Result<(), crate::treesync::errors::LifetimeError>,
+    ) -> Result<KeyPackage, KeyPackageVerifyError> {
         // We first need to verify the LeafNode inside the KeyPackage
         let leaf_node = self.payload.leaf_node.clone().into_verifiable_leaf_node();
 
@@ -193,7 +214,7 @@ impl KeyPackageIn {
 
         // Ensure validity of the life time extension in the leaf node.
         if let Some(life_time) = key_package.payload.leaf_node.life_time() {
-            life_time.validate()?;
+            check(life_time)?;
         } else {
             // This assumes that we only verify key packages with leaf nodes
             // that were created for the key package.

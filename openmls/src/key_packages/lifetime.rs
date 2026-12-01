@@ -95,6 +95,14 @@ impl Lifetime {
             .duration_since(UNIX_EPOCH)
             .map_err(|_| LifetimeError::SystemTimeBeforeUnixEpoch)?
             .as_secs();
+        self.validate_at_unix_seconds(duration_since_unix_epoch)
+    }
+
+    /// Check this lifetime at an explicitly authenticated Unix timestamp.
+    pub fn validate_at_unix_seconds(
+        &self,
+        duration_since_unix_epoch: u64,
+    ) -> Result<(), LifetimeError> {
         if self.not_after <= duration_since_unix_epoch {
             Err(LifetimeError::Expired {
                 not_after: self.not_after,
