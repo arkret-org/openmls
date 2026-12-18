@@ -12,7 +12,6 @@ pub use provider::*;
 #[cfg(feature = "virtual-clients-draft")]
 mod ff1;
 mod hmac;
-mod rand_shim;
 
 #[derive(Default, Debug)]
 #[cfg_attr(feature = "test-utils", derive(Clone))]
